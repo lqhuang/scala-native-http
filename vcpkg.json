@@ -3,7 +3,7 @@
   "dependencies": [
     {
       "name": "curl",
-      "features": ["openssl"]
+      "features": ["http2", "openssl"]
     }
   ]
 }

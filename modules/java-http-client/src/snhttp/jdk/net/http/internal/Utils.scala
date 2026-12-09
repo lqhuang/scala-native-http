@@ -1,6 +1,5 @@
 package snhttp.jdk.net.http.internal
 
-import java.nio.file.Path
 import java.nio.charset.{Charset, StandardCharsets}
 import java.nio.charset.UnsupportedCharsetException
 import java.net.http.HttpHeaders
@@ -116,9 +115,9 @@ object Utils:
       if (rawValue.isEmpty())
         Optional.empty()
       else if (quoted.find()) {
+        val path = quoted.group(1).trim()
         Optional
-          .ofNullable(Path.of(quoted.group(1).trim()).getFileName())
-          .map(_.toString())
+          .of(path.substring(path.lastIndexOf('/') + 1))
           .filter(name =>
             name != "." && name != ".." && !name.isEmpty()
               && !name.exists(QUOTED_ILLEGAL_FILENAME_CHARACTERS.contains(_)),

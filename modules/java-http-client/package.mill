@@ -8,8 +8,6 @@ import mill.scalalib.{DepSyntax, ScalaModule}
 private val sharedTestOnlyDeps = Seq(
   mvn"com.lihaoyi::ujson::4.4.3",
   mvn"com.lihaoyi::os-lib::0.11.8",
-  mvn"org.http4s::http4s-dsl::1.0.0-M47",
-  mvn"org.http4s::http4s-ember-server::1.0.0-M47",
 )
 
 private val testApiVersions = Seq(21, 25) // minimum supported API versions for testing
@@ -36,7 +34,7 @@ object `package` extends build.CommonModule:
     moduleDir / (if Properties.isLinux then "src-epoll" else "src-plain"),
   )
 
-  object test extends ScalaNativeTests with build.UTestModule:
+  object test extends CommonTestModule:
 
     // Avoid loading jointly compiled java.* shim classes in the JVM test discoverer.
     override def discoverTestsWithZinc = true

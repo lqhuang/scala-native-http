@@ -19,6 +19,7 @@ import javax.net.ssl.{SSLHandshakeException, SSLKeyException, SSLPeerUnverifiedE
 import scala.jdk.javaapi.CollectionConverters.asScala
 import scala.scalanative.libc.stddef.NULL as NullPtr
 import scala.scalanative.libc.stdio.SEEK_SET
+import scala.scalanative.meta.LinktimeInfo.isWindows
 import scala.scalanative.unsafe.{
   Ptr,
   CSize,
@@ -34,7 +35,7 @@ import scala.scalanative.unsafe.CQuote as c
 import scala.scalanative.unsigned.UnsignedRichInt
 
 import _root_.snhttp.experimental.curl.curl
-import _root_.snhttp.experimental.curl.libcurl.CurlHandle
+import _root_.snhttp.experimental.curl.libcurl.{CURLSSLOPT_NATIVE_CA, CurlHandle}
 import _root_.snhttp.experimental.openssl.libssl
 import _root_.snhttp.experimental.openssl.libssl.{SSL_CTX, SSL_VERIFY}
 import _root_.snhttp.experimental.curl.curl.CurlException
@@ -392,7 +393,12 @@ private[http] final class HttpConnection[T](
     /**
      * TLS options
      */
-    if (client.builder._sslContext.isPresent() || client.builder._sslParams.isPresent()) {
+    val customTls = client.builder._sslContext.isPresent() || client.builder._sslParams.isPresent()
+    if isWindows then
+      if (!customTls || client._sslCtxCustomData.trustStore == null)
+        easy.setCLongOption(CurlOption.SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)
+
+    if (customTls) {
       if (client._sslCtxCustomData.insecure == 1) {
         easy.setCLongOption(CurlOption.SSL_VERIFYPEER, 0.toSize)
         easy.setCLongOption(CurlOption.SSL_VERIFYHOST, 0.toSize)

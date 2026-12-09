@@ -60,10 +60,9 @@ private[snhttp] class FileDownloadBodyHandler(
    */
   override def apply(responseInfo: ResponseInfo): BodySubscriber[Path] =
     filenameFrom(responseInfo.headers())
-      .map { name =>
-        val targetFile = directory.resolve(name)
-        new PathBodySubscriber(targetFile, openOptions*)
-      }
+      .map(name => directory.getFileSystem().getPath(directory.toString(), name))
+      .filter(_.startsWith(directory))
+      .map(file => new PathBodySubscriber(file, openOptions*))
       .orElseThrow(() =>
         new UncheckedIOException(new IOException("Bad Content-Disposition header")),
       )

@@ -525,6 +525,7 @@ class BodyHandlersTest extends TestSuite:
         ("attachment; filename=\"fil?e.txt\"", "fil?e.txt"),
         ("attachment; filename=\"fil*e.txt\"", "fil*e.txt"),
         ("attachment; filename=\"fil:e.txt\"", "fil:e.txt"),
+        ("attachment; filename=\"C:report.txt\"", "C:report.txt"),
         ("attachment; filename=\"fil#e.txt\"", "fil#e.txt"),
         ("attachment; filename=\"fil<e.txt\"", "fil<e.txt"),
         ("attachment; filename=\"fil>e.txt\"", "fil>e.txt"),

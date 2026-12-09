@@ -8,6 +8,7 @@ Write-Host "VCPKG_INSTALLED_DIR: $env:VCPKG_INSTALLED_DIR" -ForegroundColor Dark
 $tripletDir = Join-Path $env:VCPKG_INSTALLED_DIR $env:VCPKG_DEFAULT_TRIPLET
 if (-not $env:SCALANATIVE_INCLUDE_DIRS) { $env:SCALANATIVE_INCLUDE_DIRS = Join-Path $tripletDir "include" }
 if (-not $env:SCALANATIVE_LIB_DIRS) { $env:SCALANATIVE_LIB_DIRS = Join-Path $tripletDir "lib" }
+if (-not $env:OPENSSL_MODULES) { $env:OPENSSL_MODULES = Join-Path $tripletDir "bin" }
 
 $llvmBin = Join-Path $env:ProgramFiles "LLVM\bin"
 if ($llvmBin -notin ($env:PATH -split ';')) { $env:PATH += ";$llvmBin" }

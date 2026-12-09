@@ -1398,9 +1398,11 @@ private[curl] object Curl:
 
   end CurlUseSsl
 
+  final val CURLSSLOPT_NATIVE_CA: CLong = (1L << 4).toSize
+
   // TODO:
   //
-  // 2. add define symbols `CURLSSLOPT_*`
+  // 2. add remaining `CURLSSLOPT_*` symbols
   // 3. add typedef enum `curl_ftpccc`
   // 4. add typedef enum `curl_ftpauth`
   // 5. add typedef enum `curl_ftpcreatedir`
