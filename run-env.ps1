@@ -5,11 +5,15 @@ $env:VCPKG_INSTALLED_DIR   = Join-Path $PSScriptRoot "vcpkg_installed"
 Write-Host "VCPKG_ROOT: $env:VCPKG_ROOT" -ForegroundColor DarkGray
 Write-Host "VCPKG_INSTALLED_DIR: $env:VCPKG_INSTALLED_DIR" -ForegroundColor DarkGray
 
-$tripletDir                   = Join-Path $env:VCPKG_INSTALLED_DIR $env:VCPKG_DEFAULT_TRIPLET
-$env:SCALANATIVE_INCLUDE_DIRS = Join-Path $tripletDir "include"
-$env:SCALANATIVE_LIB_DIRS     = Join-Path $tripletDir "lib"
+$tripletDir = Join-Path $env:VCPKG_INSTALLED_DIR $env:VCPKG_DEFAULT_TRIPLET
+if (-not $env:SCALANATIVE_INCLUDE_DIRS) { $env:SCALANATIVE_INCLUDE_DIRS = Join-Path $tripletDir "include" }
+if (-not $env:SCALANATIVE_LIB_DIRS) { $env:SCALANATIVE_LIB_DIRS = Join-Path $tripletDir "lib" }
 
-Write-Host "INCLUDE_DIRS:  $env:SCALANATIVE_INCLUDE_DIRS" -ForegroundColor DarkGray
+$llvmBin = Join-Path $env:ProgramFiles "LLVM\bin"
+if ($llvmBin -notin ($env:PATH -split ';')) { $env:PATH += ";$llvmBin" }
+
+Write-Host "SCALANATIVE_INCLUDE_DIRS: $env:SCALANATIVE_INCLUDE_DIRS" -ForegroundColor DarkGray
+Write-Host "SCALANATIVE_LIB_DIRS: $env:SCALANATIVE_LIB_DIRS" -ForegroundColor DarkGray
 
 # & "$($env:VCPKG_ROOT)\vcpkg.exe" install
 

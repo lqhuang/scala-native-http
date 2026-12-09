@@ -1,4 +1,4 @@
-#ifdef SCALANATIVE_LINK_SSL
+#if defined(SCALANATIVE_LINK_SSL) || defined(SCALANATIVE_LINK_LIBSSL)
 
 #include "openssl/ssl.h"
 

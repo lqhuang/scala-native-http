@@ -55,7 +55,25 @@ trait UTestModule extends TestModule.Utest {
   def testParallelism = true
 }
 
-trait CommonModule extends ScalaNativeModule with CommonPublishModule with ScalafixModule {
+// Mill caches Scala Native's discovery tasks even when the vcpkg paths change.
+trait WindowsNativePaths extends ScalaNativeModule {
+  private def dirFlags(dirs: Option[String], flag: String): Seq[String] =
+    dirs.toSeq.flatMap(_.split(java.io.File.pathSeparatorChar)).filter(_.nonEmpty).map(flag + _)
+
+  override def nativeCompileOptions =
+    if Properties.isWin then Task.Input {
+      dirFlags(Task.env.get("SCALANATIVE_INCLUDE_DIRS"), "-I") :+ "-Qunused-arguments"
+    }
+    else Task { super.nativeCompileOptions() }
+
+  override def nativeLinkingOptions =
+    if Properties.isWin then Task.Input {
+      dirFlags(Task.env.get("SCALANATIVE_LIB_DIRS"), "-L")
+    }
+    else Task { super.nativeLinkingOptions() }
+}
+
+trait CommonModule extends WindowsNativePaths with CommonPublishModule with ScalafixModule {
 
   def scalaVersion = build.scalaVersion
 
@@ -78,7 +96,19 @@ trait CommonModule extends ScalaNativeModule with CommonPublishModule with Scala
   )
 
   /// Define common trait for test module
-  trait CommonTestModule extends ScalaNativeTests with UTestModule
+  trait CommonTestModule extends ScalaNativeTests with WindowsNativePaths with UTestModule {
+    private def vcpkgBin = Task.Input {
+      for
+        root <- Task.env.get("VCPKG_INSTALLED_DIR") if Properties.isWin
+        triplet <- Task.env.get("VCPKG_DEFAULT_TRIPLET")
+      yield (os.Path(root) / triplet / "bin").toString
+    }
+
+    override def allForkEnv = Task {
+      val env = super.allForkEnv()
+      env ++ vcpkgBin().map(bin => "PATH" -> s"$bin;${env("PATH")}")
+    }
+  }
 
 }
 
