@@ -2,13 +2,20 @@ package build.modules.`java-http-client`
 
 import scala.util.Properties
 
-import mill.api.Task
+import mill.api.{BuildCtx, Task}
 import mill.scalalib.{DepSyntax, ScalaModule}
+
+// Ember's native socket backend requires POSIX fcntl, so use ServerSocket on Windows.
+private val echoServerSourceDir = if Properties.isWin then "src-windows" else "src-unix"
 
 private val sharedTestOnlyDeps = Seq(
   mvn"com.lihaoyi::ujson::4.4.3",
   mvn"com.lihaoyi::os-lib::0.11.8",
-)
+) ++ (if Properties.isWin then Seq.empty
+      else Seq(
+        mvn"org.http4s::http4s-dsl::1.0.0-M47",
+        mvn"org.http4s::http4s-ember-server::1.0.0-M47",
+      ))
 
 private val testApiVersions = Seq(21, 25) // minimum supported API versions for testing
 
@@ -39,17 +46,24 @@ object `package` extends build.CommonModule:
     // Avoid loading jointly compiled java.* shim classes in the JVM test discoverer.
     override def discoverTestsWithZinc = true
 
+    // java.util.zip in Scala Native 0.5.12 links zlib.lib; newer vcpkg ships libz.lib.
+    private def windowsZlibAlias = Task.Input {
+      val dirs = Task.env.get("SCALANATIVE_LIB_DIRS").iterator.flatMap(_.split(';')).filter(_.nonEmpty)
+      dirs.map(dir => os.Path(dir, BuildCtx.workspaceRoot) / "libz.lib").find(os.isFile(_)).map { lib =>
+        os.copy.over(lib, Task.dest / "zlib.lib")
+        s"-L${Task.dest}"
+      }
+    }
+
     def nativeLinkingOptions =
-      (
-        if Properties.isMac
-        then
-          Seq(s"-L${
-              if Properties.propOrEmpty("os.arch") == "aarch64"
-              then "/opt/homebrew"
-              else "/usr/local"
-            }/opt/curl/lib")
-        else Seq.empty
-      ) ++ super.nativeLinkingOptions()
+      if Properties.isWin then Task { super.nativeLinkingOptions() ++ windowsZlibAlias() }
+      else Task {
+        (
+          if Properties.isMac
+          then Seq("-L/opt/homebrew/opt/curl/lib")
+          else Seq.empty
+        ) ++ super.nativeLinkingOptions()
+      }
 
     def mvnDeps = sharedTestOnlyDeps
 
@@ -61,6 +75,7 @@ object `package` extends build.CommonModule:
           upper.moduleDir / "src" / "java" / "net" / "URL.scala",
           moduleDir / "src", // modules/java-http-client/test/src
           moduleDir / "src-native", // modules/java-http-client/test/src-native
+          moduleDir / echoServerSourceDir,
         )
           ++ testApiVersions.map(version => moduleDir / s"src-jdk${version}")
           // modules/java-http-client/test/src-jdk??
@@ -89,6 +104,7 @@ object `package` extends build.CommonModule:
           Seq(
             upperModuleTestDir / "src", // modules/java-http-client/test/src
             upperModuleTestDir / "src-jvm", // modules/java-http-client/test/src-jvm
+            upperModuleTestDir / echoServerSourceDir,
           )
             ++ testApiVersions
               .filter(Properties.isJavaAtLeast)
