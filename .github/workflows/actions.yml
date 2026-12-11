@@ -140,10 +140,14 @@ jobs:
       VCPKG_ROOT: "${{ github.workspace }}\\vcpkg"
       VCPKG_INSTALLED_DIR: "${{ github.workspace }}\\vcpkg\\installed"
       VCPKG_COMMIT_ID: "66c0373dc7fca549e5803087b9487edfe3aca0a1" # vcpkg 2026.01.16 Release
+      # See
+      # 1. https://github.com/actions/runner-images/pull/15370
+      # 2. https://github.com/actions/runner-images/issues/15367
+      LLVM_BIN: "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise\\VC\\Tools\\Llvm\\x64\\bin"
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        java: # only test one JVM version before we have caching for vcpkg
+        java: # only test one JVM version before we have caching for vcpkg, which currently is not available
           # - "11"
           # - "17"
           # - "21"
