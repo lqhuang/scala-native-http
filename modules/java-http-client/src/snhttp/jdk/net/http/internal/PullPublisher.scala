@@ -125,13 +125,17 @@ object PullPublisher:
 
     private inline def signalError(exc: Throwable): Unit =
       if (!terminated.compareAndExchange(false, true))
-        subscriber.onError(exc)
-        publisher.close()
+        try
+          publisher.close()
+        finally
+          subscriber.onError(exc)
 
     private inline def signalComplete(): Unit =
       if (!terminated.compareAndExchange(false, true))
-        subscriber.onComplete()
-        publisher.close()
+        try
+          publisher.close()
+        finally
+          subscriber.onComplete()
 
   end DelegateSubscription
 

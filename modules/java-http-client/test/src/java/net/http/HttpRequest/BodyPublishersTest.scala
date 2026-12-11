@@ -25,11 +25,12 @@ class BodyPublishersTest extends TestSuite:
   // Helpers
   // ---------------------------------------------------------------------------
 
-  private class TrackingInputStream(bytes: Array[Byte]) extends ByteArrayInputStream(bytes):
-    @volatile var closed = false
+  private class TrackingInputStream(bytes: Array[Byte], subscriber: MockSubscriber[ByteBuffer])
+      extends ByteArrayInputStream(bytes):
+    @volatile var closedBeforeTermination = false
 
     override def close(): Unit = synchronized {
-      closed = true
+      closedBeforeTermination = subscriber.completes == 0 && subscriber.errors == 0
       super.close()
     }
   end TrackingInputStream
@@ -292,18 +293,19 @@ class BodyPublishersTest extends TestSuite:
     // ofInputStream(Supplier<InputStream>)
     // =========================================================================
 
-    test("ofInputStream - publishes bytes and closes the stream") {
+    test("ofInputStream - publishes bytes and closes the stream before onComplete") {
       val expected = Array[Byte](42, 43, 44)
-      val stream = TrackingInputStream(expected)
-      val publisher = BodyPublishers.ofInputStream(() => stream)
       val subscriber = MockSubscriber[ByteBuffer]()
+      val stream = TrackingInputStream(expected, subscriber)
+      val publisher = BodyPublishers.ofInputStream(() => stream)
 
       publisher.subscribe(subscriber)
       subscriber.sub.request(10)
 
       subscriber.awaitComplete()
       assert(flatten(subscriber.received).sameElements(expected))
-      assert(stream.closed)
+      assert(subscriber.completes == 1)
+      assert(stream.closedBeforeTermination)
     }
 
     test("ofInputStream - null InputStream delivered as IOException error") {
@@ -340,14 +342,14 @@ class BodyPublishersTest extends TestSuite:
     }
 
     test("ofInputStream - IOException during read is delivered as onError") {
-      val brokenStream = new InputStream {
+      val subscriber = MockSubscriber[ByteBuffer]()
+      val brokenStream = new TrackingInputStream(Array.empty[Byte], subscriber) {
         override def read(): Int =
           throw new IOException("simulated read failure")
         override def read(b: Array[Byte], off: Int, len: Int): Int =
           throw new IOException("simulated read failure")
       }
       val publisher = BodyPublishers.ofInputStream(() => brokenStream)
-      val subscriber = MockSubscriber[ByteBuffer]()
 
       publisher.subscribe(subscriber)
       subscriber.sub.request(10)
@@ -357,6 +359,7 @@ class BodyPublishersTest extends TestSuite:
       assert(subscriber.errors == 1)
       assert(subscriber.lastError.isInstanceOf[UncheckedIOException])
       assert(subscriber.lastError.getCause().isInstanceOf[IOException])
+      assert(brokenStream.closedBeforeTermination)
     }
 
     // =========================================================================
